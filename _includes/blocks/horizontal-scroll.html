@@ -1,13 +1,185 @@
 {% comment %}
-  Horizontal scroll block.
-  The section pins to the screen and scrolling down slides the row of panels sideways.
-  Once the last panel is in view, the page carries on scrolling vertically.
-  On screens under 768px wide the panels simply stack.
+==========================================================================================
+  HORIZONTAL SCROLL BLOCK  (_id: horizontal-scroll)
+==========================================================================================
 
-  Panel types:
-    - type: text    → top / bottom text, like split-banner
-    - type: image   → image filling the panel, optional padding (frame) and caption
-  Each panel takes a width (e.g. 40vw). Defaults: text 40vw, image 50vw.
+  WHAT IT DOES
+  On desktop (768px and wider), the section pins to the screen and scrolling down slides
+  the row of panels sideways. Once the last panel is fully in view, the page carries on
+  scrolling vertically. The section is made exactly tall enough for this: screen height
+  plus the extra width of the row. The script at the bottom of this file works that out,
+  and recalculates on resize and once images have loaded.
+
+  On phones (under 768px) there is no pinning or sideways movement: the panels simply
+  stack top to bottom at full width.
+
+  Don't put overflow: hidden on this block or any section around it. It stops the pinning
+  (position: sticky) from working.
+
+
+  BLOCK SETTINGS
+  ------------------------------------------------------------------------------------------
+    panels:        the list of panels, in order from left to right
+    style:
+      bg-color:    background behind all panels (individual panels can override it)
+      text-color:  text colour for the whole block
+
+
+  PANEL TYPES
+  ------------------------------------------------------------------------------------------
+  Every panel is full screen height on desktop (100vh). Its width is set by its own
+  width field, so panels can be different widths. Use vw for widths that scale with
+  the screen width, or vh to keep a panel's shape in proportion to the screen height.
+
+
+  1. type: text
+     Text at the top and bottom of the panel, like split-banner.
+
+       width:     panel width                     default 40vw
+       top:       HTML shown at the top           e.g. a heading
+       bottom:    HTML shown at the bottom        e.g. paragraphs
+       padding:   CSS padding shorthand           default 8vw 5vw (vertical horizontal)
+       bg-color:  panel background                optional
+
+     On phones a text panel is only as tall as its text plus padding.
+
+
+  2. type: image
+     A single image filling the panel.
+
+       width:          panel width                default 50vw
+       image:
+         src:          image path
+         alt:          description for screen readers and SEO
+         object-size:  cover (fill and crop, default) or contain (show the whole image)
+         object-position:  which part stays visible when cropped, e.g. center, top, 30% 50%
+       padding:        space around the image, giving a framed look, e.g. 3vw   optional
+       bg-color:       colour showing in the padding                           optional
+       caption:        HTML shown in the top-left corner of the image          optional
+       caption-color:  caption text colour                                     optional
+
+     On phones image panels are 70vh tall (see .hscroll-panel--image in the styles below).
+
+
+  3. type: mixed
+     Several elements (image, video, text) stacked top to bottom in one panel.
+
+     Panel settings
+       width:       panel width                                   default 85vh
+       padding:
+         top:     space above the first element            default 15vh
+         bottom:  space below the last element             default 15vh
+         left:    space at the left edge                   default 6vh
+         right:   space at the right edge                  default 6vh
+         (Older pages using vertical / horizontal still work: they're used
+         when top / bottom / left / right aren't set.)
+       spacing:     how leftover height is shared out             default space-between
+                      space-between  first element at the top, last at the bottom,
+                                     all spare space in the gap(s) between them
+                      center         elements grouped in the middle
+                      flex-start     elements stacked from the top
+                      flex-end       elements stacked from the bottom
+                      space-evenly   equal space above, between and below
+       gap:         space between elements                        default 2rem
+                      With center / flex-start / flex-end this is the exact gap.
+                      With space-between / space-evenly it is the minimum gap.
+                      Use rem for a fixed gap, or vh to scale with the section height.
+       bg-color:    panel background                              optional
+
+     Element settings (each item under elements:)
+       type:        image, video or text
+       width:       element width. Use vh so it stays in proportion with the
+                    section height. Never wider than the panel.          default 40vh
+       align:       left, right or center                                default left
+       bleed:       true to run past the left or right padding to the
+                    panel edge on the side it's aligned to               optional
+
+       Image and video elements also take:
+       src:              file path
+       alt:              description (images only)
+       poster:           still image shown before a video loads (videos only)
+       height:           frame height, in vh                             default 50vh
+       object-position:  which part of the image or video stays visible
+                         when it's cropped, e.g. center, top, 30% 50%    default center
+       Videos autoplay muted on a loop.
+
+       Text elements take:
+       text:             HTML, e.g. <p>...</p>
+
+
+     HOW ELEMENT HEIGHTS WORK (mixed panels, desktop)
+     The panel is always the full screen height (100vh). Inside it:
+
+       - Text elements are as tall as their text needs at the width you give them.
+         A narrower width wraps onto more lines, which makes the element taller.
+         Font size, line height and paragraph margins come from style.css.
+         Text never shrinks, so it always takes its space first.
+
+       - Image and video elements sit in a frame. The media fills the frame and is
+         cropped to fit (object-fit: cover), so the frame's height decides the height,
+         not the shape of the photo. The frame takes its height field (default 50vh).
+
+       - If everything doesn't fit, the image or video frame shrinks to the space left:
+           100vh
+           - padding.top and padding.bottom
+           - gap(s) between elements
+           - the height of the text elements
+         So a large image can never push the text off the panel.
+
+       To get an exact image height, make sure there's room for it: set the element's
+       height, then reduce padding.top / bottom or gap, or widen the text so it takes fewer
+       lines. When the total fits within 100vh, the image keeps the exact height you set.
+
+
+     ON PHONES (mixed panels)
+       - The panel is only as tall as its contents.
+       - Image and video frames ignore height and use a 4:3 shape at full width
+         (see the max-width: 767px rule in the styles below).
+       - Text is as tall as it needs to be.
+       - Elements are stacked with the same gap and padding as on desktop.
+
+
+  EXAMPLE
+  ------------------------------------------------------------------------------------------
+    - _id: horizontal-scroll
+      panels:
+        - type: text
+          width: 35vw
+          top: '<h2>Beyond familiar shores</h2>'
+          bottom: '<p>...</p>'
+        - type: image
+          width: 45vw
+          padding: 3vw
+          image:
+            src: /images/komodo-2.jpg
+            alt: 'A Komodo dragon resting among rocks'
+          caption: <p><i>Komodo Dragons</i></p>
+          caption-color: '#fff'
+        - type: mixed
+          width: 85vh
+          spacing: flex-end
+          gap: 4rem
+          padding:
+            top: 15vh
+            bottom: 15vh
+            left: 6vh
+            right: 6vh
+          elements:
+            - type: image
+              src: /images/alor-1.jpg
+              alt: '...'
+              width: 64vh
+              height: 40vh
+              align: right
+              bleed: true
+            - type: text
+              text: '<p>...</p>'
+              width: 36vh
+              align: left
+      style:
+        bg-color: '#fff'
+        text-color: '#000'
+==========================================================================================
 {% endcomment %}
 
 <section class="hscroll" data-hscroll>
@@ -16,7 +188,7 @@
       {% for panel in block.panels %}
         {% if panel.type == 'image' %}
           {% assign panel_width = panel.width | default: '50vw' %}
-          <div class="hscroll-panel relative" style="--panel-width: {{panel_width}}; {% if panel.padding %}padding: {{panel.padding}};{% endif %} {% if panel.bg-color %}background-color: {{panel.bg-color}};{% endif %}">
+          <div class="hscroll-panel hscroll-panel--image relative" style="--panel-width: {{panel_width}}; {% if panel.padding %}padding: {{panel.padding}};{% endif %} {% if panel.bg-color %}background-color: {{panel.bg-color}};{% endif %}">
             <div class="relative h-full w-full">
               <img class="absolute inset-0 h-full w-full" src="{{panel.image.src}}" alt="{{panel.image.alt}}" loading="lazy" style="object-fit: {{panel.image.object-size | default: 'cover'}}; object-position: {{panel.image.object-position | default: 'center'}};">
               {% if panel.caption and panel.caption != '' %}
@@ -25,6 +197,26 @@
                 </div>
               {% endif %}
             </div>
+          </div>
+        {% elsif panel.type == 'mixed' %}
+          {% assign panel_width = panel.width | default: '85vh' %}
+          <div class="hscroll-panel hscroll-panel--mixed flex flex-col" style="--panel-width: {{panel_width}}; --pad-top: {{panel.padding.top | default: panel.padding.vertical | default: '15vh'}}; --pad-bottom: {{panel.padding.bottom | default: panel.padding.vertical | default: '15vh'}}; --pad-left: {{panel.padding.left | default: panel.padding.horizontal | default: '6vh'}}; --pad-right: {{panel.padding.right | default: panel.padding.horizontal | default: '6vh'}}; padding: var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left); justify-content: {{panel.spacing | default: 'space-between'}}; gap: {{panel.gap | default: '2rem'}}; {% if panel.bg-color %}background-color: {{panel.bg-color}};{% endif %}">
+            {% for element in panel.elements %}
+              {% assign element_align = element.align | default: 'left' %}
+              {% if element.type == 'image' or element.type == 'video' %}
+              <div class="hscroll-el hscroll-el--media hscroll-el--{{element_align}}{% if element.bleed %} hscroll-el--bleed{% endif %}" style="width: {{element.width | default: '40vh'}}; height: {{element.height | default: '50vh'}};">
+                {% if element.type == 'image' %}
+                  <img class="absolute inset-0 h-full w-full object-cover" src="{{element.src}}" alt="{{element.alt}}" loading="lazy" style="object-position: {{element.object-position | default: 'center'}};">
+                {% else %}
+                  <video class="absolute inset-0 h-full w-full object-cover" src="{{element.src}}" {% if element.poster %}poster="{{element.poster}}"{% endif %} autoplay muted loop playsinline style="object-position: {{element.object-position | default: 'center'}};"></video>
+                {% endif %}
+              </div>
+              {% else %}
+              <div class="hscroll-el hscroll-el--{{element_align}}{% if element.bleed %} hscroll-el--bleed{% endif %}" style="width: {{element.width | default: '40vh'}};">
+                  <div>{{element.text}}</div>
+              </div>
+              {% endif %}
+            {% endfor %}
           </div>
         {% else %}
           {% assign panel_width = panel.width | default: '40vw' %}
@@ -45,7 +237,23 @@
   {% assign hscroll_styles_loaded = true %}
   /* Mobile first: panels stack vertically */
   .hscroll-track { display: flex; flex-direction: column; }
-  .hscroll-panel { width: 100%; min-height: 60vh; }
+  .hscroll-panel { width: 100%; } /* text panels are only as tall as their text + padding */
+  /* Image panels need a fixed height on mobile, or the image inside collapses to zero */
+  .hscroll-panel--image { height: 70vh; }
+
+  /* Mixed panels */
+  .hscroll-el { max-width: 100%; flex-shrink: 0; }
+  /* Image/video frames shrink to fit the panel instead of pushing the text out */
+  .hscroll-el--media { position: relative; flex-shrink: 1; min-height: 0; }
+  .hscroll-el--left   { margin-right: auto; }
+  .hscroll-el--right  { margin-left: auto; }
+  .hscroll-el--center { margin-left: auto; margin-right: auto; }
+  .hscroll-el--bleed.hscroll-el--left  { margin-left: calc(-1 * var(--pad-left));  max-width: calc(100% + var(--pad-left)); }
+  .hscroll-el--bleed.hscroll-el--right { margin-right: calc(-1 * var(--pad-right)); max-width: calc(100% + var(--pad-right)); }
+
+  @media (max-width: 767px) {
+    .hscroll-el--media { height: auto !important; aspect-ratio: 4 / 3; }
+  }
 
   @media (min-width: 768px) {
     .hscroll-sticky {
